@@ -358,6 +358,108 @@ h1 {
   line-height: 1.5;
 }
 
+.findings-panel {
+  display: grid;
+  gap: 22px;
+  margin-top: 28px;
+}
+
+.finding-group {
+  display: grid;
+  gap: 12px;
+}
+
+.finding-group h2 {
+  margin: 0;
+  color: #25231f;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.finding-list {
+  display: grid;
+  gap: 12px;
+}
+
+.finding-card,
+.findings-empty {
+  border: 1px solid rgba(21, 21, 21, 0.12);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.68);
+  padding: 16px;
+}
+
+.finding-card {
+  display: grid;
+  gap: 12px;
+}
+
+.finding-card p {
+  margin: 0;
+  color: #514e48;
+  line-height: 1.48;
+}
+
+.finding-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.finding-card h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.severity-badge {
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.severity-low {
+  background: rgba(105, 112, 93, 0.14);
+  color: #414739;
+}
+
+.severity-medium {
+  background: rgba(157, 117, 47, 0.16);
+  color: #6e4c13;
+}
+
+.severity-high,
+.severity-critical {
+  background: rgba(159, 47, 33, 0.13);
+  color: #8a261b;
+}
+
+.evidence-box,
+.fix-box {
+  display: grid;
+  gap: 4px;
+  border-radius: 14px;
+  padding: 12px;
+  color: #3b3833;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.evidence-box {
+  background: rgba(21, 21, 21, 0.05);
+}
+
+.fix-box {
+  background: rgba(105, 112, 93, 0.1);
+}
+
+.findings-empty {
+  margin-top: 28px;
+  color: #514e48;
+  line-height: 1.48;
+}
+
 @media (max-width: 720px) {
   .site-header {
     align-items: flex-start;

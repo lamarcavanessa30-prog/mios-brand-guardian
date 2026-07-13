@@ -14,7 +14,11 @@ import {
   CONTENT_OBJECTIVES,
   type BrandCalibration,
   type ContentCheck,
+  type AuditDimension,
+  type ReviewFinding,
+  type Severity,
 } from "../domain/types";
+import { runDeterministicReview } from "../review/runDeterministicReview";
 
 type Step = "form" | "summary" | "complete";
 
@@ -35,6 +39,7 @@ export function ContentCheckFlow({
   );
   const [errors, setErrors] = useState<ContentCheckErrors>({});
   const [check, setCheck] = useState<ContentCheck | null>(null);
+  const [findings, setFindings] = useState<ReviewFinding[]>([]);
 
   if (!calibration) {
     return (
@@ -53,6 +58,8 @@ export function ContentCheckFlow({
     );
   }
 
+  const activeCalibration = calibration;
+
   function updateField<Field extends ContentCheckField>(
     field: Field,
     value: ContentCheckFormState[Field],
@@ -65,11 +72,11 @@ export function ContentCheckFlow({
     const validation = validateContentCheckForm(form);
     setErrors(validation);
 
-    if (Object.keys(validation).length > 0 || !calibration) {
+    if (Object.keys(validation).length > 0) {
       return;
     }
 
-    setCheck(createContentCheck(form, calibration));
+    setCheck(createContentCheck(form, activeCalibration));
     setStep("summary");
   }
 
@@ -78,11 +85,12 @@ export function ContentCheckFlow({
       return;
     }
 
+    setFindings(runDeterministicReview(activeCalibration, check));
     onComplete(check);
     setStep("complete");
   }
 
-  const orderedChannels = getOrderedChannels(calibration.channels);
+  const orderedChannels = getOrderedChannels(activeCalibration.channels);
   const characterCount = form.content.length;
 
   return (
@@ -98,7 +106,7 @@ export function ContentCheckFlow({
           </div>
 
           <div className="status-panel">
-            <strong>Brand Profile attivo:</strong> {calibration.brandName}
+            <strong>Brand Profile attivo:</strong> {activeCalibration.brandName}
           </div>
 
           <div className="field">
@@ -175,7 +183,7 @@ export function ContentCheckFlow({
       {step === "summary" && check && (
         <ContentCheckSummary
           check={check}
-          calibration={calibration}
+          calibration={activeCalibration}
           onBack={() => setStep("form")}
           onConfirm={handleConfirm}
         />
@@ -183,17 +191,18 @@ export function ContentCheckFlow({
 
       {step === "complete" && check && (
         <div className="calibration-complete">
-          <p className="eyebrow">Controllo pronto</p>
-          <h1 id="content-check-title">Il contenuto e' pronto per l'analisi futura.</h1>
+          <p className="eyebrow">Controlli preliminari</p>
+          <h1 id="content-check-title">Controlli locali completati.</h1>
           <p className="lede">
-            Brand Profile e Content Check sono collegati. Non e' stata generata nessuna review, nessuno score e nessun verdetto.
+            Brand Profile e Content Check sono collegati. L'analisi AI non e' ancora attiva: qui vedi solo controlli deterministici locali.
           </p>
           <div className="status-panel" role="status">
             <strong>Preparato per:</strong> {CHANNEL_LABELS[check.channel]} - {CONTENT_OBJECTIVE_LABELS[check.objective]}
           </div>
+          <PreliminaryFindings findings={findings} />
           <div className="form-actions">
             <button className="secondary-action" type="button" onClick={() => setStep("form")}>
-              Modifica controllo
+              Modifica e riesegui
             </button>
             <button className="secondary-action" type="button" onClick={onEditCalibration}>
               Torna alla calibrazione
@@ -254,9 +263,70 @@ function SummaryItem({ label, value }: { label: string; value: string }) {
   );
 }
 
+function PreliminaryFindings({ findings }: { findings: ReviewFinding[] }) {
+  if (findings.length === 0) {
+    return (
+      <div className="findings-empty">
+        Nessun problema rilevato dai controlli locali. L'analisi contestuale completa non e' ancora stata eseguita.
+      </div>
+    );
+  }
+
+  return (
+    <div className="findings-panel" aria-label="Controlli preliminari">
+      {DIMENSIONS.map((dimension) => {
+        const dimensionFindings = findings.filter((finding) => finding.dimension === dimension.id);
+        if (dimensionFindings.length === 0) {
+          return null;
+        }
+
+        return (
+          <section className="finding-group" key={dimension.id} aria-labelledby={`${dimension.id}-title`}>
+            <h2 id={`${dimension.id}-title`}>{dimension.label}</h2>
+            <div className="finding-list">
+              {dimensionFindings.map((finding) => (
+                <article className="finding-card" key={finding.id}>
+                  <div className="finding-card-header">
+                    <span className={`severity-badge severity-${finding.severity}`}>
+                      {SEVERITY_LABELS[finding.severity]}
+                    </span>
+                    <h3>{finding.title}</h3>
+                  </div>
+                  <p>{finding.description}</p>
+                  <div className="evidence-box">
+                    <strong>Evidence:</strong> “{finding.evidence.excerpt}”
+                    <span>{finding.evidence.reason}</span>
+                  </div>
+                  <div className="fix-box">
+                    <strong>{finding.fix.title}</strong>
+                    <span>{finding.fix.description}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 function getOrderedChannels(profileChannels: Channel[]) {
   return [
     ...profileChannels,
     ...CHANNELS.filter((channel) => !profileChannels.includes(channel)),
   ];
 }
+
+const DIMENSIONS: Array<{ id: AuditDimension; label: string }> = [
+  { id: "brand_consistency", label: "Brand consistency" },
+  { id: "anti_slop", label: "Anti-slop validation" },
+  { id: "preflight_quality", label: "Pre-flight content quality" },
+];
+
+const SEVERITY_LABELS: Record<Severity, string> = {
+  low: "Bassa",
+  medium: "Media",
+  high: "Alta",
+  critical: "Critica",
+};

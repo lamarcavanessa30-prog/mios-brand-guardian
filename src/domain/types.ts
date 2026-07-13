@@ -51,6 +51,8 @@ export type Score = {
 
 export type Severity = "low" | "medium" | "high" | "critical";
 
+export type AuditDimension = "brand_consistency" | "anti_slop" | "preflight_quality";
+
 export type Evidence = {
   excerpt: string;
   reason: string;
@@ -68,6 +70,16 @@ export type Fix = {
   id: string;
   title: string;
   description: string;
+};
+
+export type ReviewFinding = {
+  id: string;
+  dimension: AuditDimension;
+  severity: Severity;
+  title: string;
+  description: string;
+  evidence: Evidence;
+  fix: Fix;
 };
 
 export type ReviewResult = {
