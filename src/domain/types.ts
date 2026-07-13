@@ -4,10 +4,14 @@ import type { Verdict } from "./verdicts";
 export type ISODateTime = string;
 
 export type BrandCalibration = {
-  represents: string;
+  brandName: string;
+  description: string;
   audience: string;
-  desiredPerception: string;
-  avoidedPerception: string;
+  voiceTone: string[];
+  values: string[];
+  avoidedPatterns: string[];
+  alignedExamples: string[];
+  channels: Channel[];
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
 };
