@@ -16,8 +16,11 @@ import {
   type ContentCheck,
   type AuditDimension,
   type ReviewFinding,
+  type ReviewResult,
   type Severity,
 } from "../domain/types";
+import { VERDICT_LABELS } from "../domain/verdicts";
+import { buildReviewResult } from "../review/buildReviewResult";
 import { runDeterministicReview } from "../review/runDeterministicReview";
 
 type Step = "form" | "summary" | "complete";
@@ -40,6 +43,7 @@ export function ContentCheckFlow({
   const [errors, setErrors] = useState<ContentCheckErrors>({});
   const [check, setCheck] = useState<ContentCheck | null>(null);
   const [findings, setFindings] = useState<ReviewFinding[]>([]);
+  const [reviewResult, setReviewResult] = useState<ReviewResult | null>(null);
 
   if (!calibration) {
     return (
@@ -66,6 +70,7 @@ export function ContentCheckFlow({
   ) {
     setForm((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
+    setReviewResult(null);
   }
 
   function handleReview() {
@@ -85,7 +90,11 @@ export function ContentCheckFlow({
       return;
     }
 
-    setFindings(runDeterministicReview(activeCalibration, check));
+    const nextFindings = runDeterministicReview(activeCalibration, check);
+    const nextReviewResult = buildReviewResult(activeCalibration, check, nextFindings);
+
+    setFindings(nextFindings);
+    setReviewResult(nextReviewResult);
     onComplete(check);
     setStep("complete");
   }
@@ -199,9 +208,18 @@ export function ContentCheckFlow({
           <div className="status-panel" role="status">
             <strong>Preparato per:</strong> {CHANNEL_LABELS[check.channel]} - {CONTENT_OBJECTIVE_LABELS[check.objective]}
           </div>
+          {reviewResult && <PreliminaryScoreSummary result={reviewResult} />}
           <PreliminaryFindings findings={findings} />
           <div className="form-actions">
-            <button className="secondary-action" type="button" onClick={() => setStep("form")}>
+            <button
+              className="secondary-action"
+              type="button"
+              onClick={() => {
+                setReviewResult(null);
+                setFindings([]);
+                setStep("form");
+              }}
+            >
               Modifica e riesegui
             </button>
             <button className="secondary-action" type="button" onClick={onEditCalibration}>
@@ -260,6 +278,41 @@ function SummaryItem({ label, value }: { label: string; value: string }) {
       <dt>{label}</dt>
       <dd>{value}</dd>
     </div>
+  );
+}
+
+function PreliminaryScoreSummary({ result }: { result: ReviewResult }) {
+  return (
+    <section className="score-panel" aria-labelledby="score-title">
+      <div className="score-header">
+        <div>
+          <p className="eyebrow">Verdetto preliminare</p>
+          <h2 id="score-title">{VERDICT_LABELS[result.verdict]}</h2>
+        </div>
+        <div className="overall-score" aria-label={`Score complessivo ${result.score.value} su 100`}>
+          <strong>{result.score.value}</strong>
+          <span>/100</span>
+        </div>
+      </div>
+      <p className="score-note">
+        Verdetto basato sui controlli preliminari locali. L'analisi contestuale completa verra' aggiunta successivamente.
+      </p>
+      {result.verdict === "publish" && (
+        <p className="score-note">
+          Pubblica significa che i controlli locali non hanno rilevato blocchi evidenti, non una garanzia di risultato o perfezione.
+        </p>
+      )}
+      <p className="main-reason">{result.mainReason}</p>
+      <div className="dimension-score-grid">
+        {result.dimensionScores.map((dimensionScore) => (
+          <div className="dimension-score-card" key={dimensionScore.dimension}>
+            <span>{DIMENSION_LABELS[dimensionScore.dimension]}</span>
+            <strong>{dimensionScore.score.value}</strong>
+            <small>{dimensionScore.score.label}</small>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -323,6 +376,12 @@ const DIMENSIONS: Array<{ id: AuditDimension; label: string }> = [
   { id: "anti_slop", label: "Anti-slop validation" },
   { id: "preflight_quality", label: "Pre-flight content quality" },
 ];
+
+const DIMENSION_LABELS: Record<AuditDimension, string> = {
+  brand_consistency: "Brand consistency",
+  anti_slop: "Anti-slop",
+  preflight_quality: "Pre-flight",
+};
 
 const SEVERITY_LABELS: Record<Severity, string> = {
   low: "Bassa",

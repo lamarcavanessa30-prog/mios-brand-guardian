@@ -82,17 +82,20 @@ export type ReviewFinding = {
   fix: Fix;
 };
 
+export type DimensionScore = {
+  dimension: AuditDimension;
+  score: Score;
+};
+
 export type ReviewResult = {
   id: string;
   check: ContentCheck;
   calibration: BrandCalibration;
   verdict: Verdict;
   score: Score;
+  dimensionScores: DimensionScore[];
+  findings: ReviewFinding[];
   mainReason: string;
-  mainProblem: Problem;
-  problems: Problem[];
-  fixes: Fix[];
-  evidence: Evidence[];
-  risks?: Problem[];
+  mainFinding?: ReviewFinding;
   createdAt: ISODateTime;
 };
