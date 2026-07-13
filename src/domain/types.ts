@@ -3,7 +3,26 @@ import type { Verdict } from "./verdicts";
 
 export type ISODateTime = string;
 
+export const CONTENT_OBJECTIVES = [
+  "awareness",
+  "engagement",
+  "conversion",
+  "trust",
+  "education",
+] as const;
+
+export type ContentObjective = (typeof CONTENT_OBJECTIVES)[number];
+
+export const CONTENT_OBJECTIVE_LABELS: Record<ContentObjective, string> = {
+  awareness: "Far capire il brand",
+  engagement: "Generare interazione",
+  conversion: "Portare a un'azione",
+  trust: "Costruire fiducia",
+  education: "Spiegare o educare",
+};
+
 export type BrandCalibration = {
+  id: string;
   brandName: string;
   description: string;
   audience: string;
@@ -18,8 +37,10 @@ export type BrandCalibration = {
 
 export type ContentCheck = {
   id: string;
+  brandCalibrationId: string;
   content: string;
   channel: Channel;
+  objective: ContentObjective;
   createdAt: ISODateTime;
 };
 

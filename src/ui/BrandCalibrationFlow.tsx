@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   createBrandCalibration,
+  createBrandCalibrationFormFromProfile,
   initialBrandCalibrationForm,
   TONE_OPTIONS,
   validateBrandCalibrationForm,
@@ -14,9 +15,16 @@ import type { BrandCalibration } from "../domain/types";
 
 type Step = "intro" | "form" | "summary" | "complete";
 
-export function BrandCalibrationFlow() {
+type BrandCalibrationFlowProps = {
+  initialProfile?: BrandCalibration | null;
+  onComplete: (profile: BrandCalibration) => void;
+};
+
+export function BrandCalibrationFlow({ initialProfile = null, onComplete }: BrandCalibrationFlowProps) {
   const [step, setStep] = useState<Step>("intro");
-  const [form, setForm] = useState<BrandCalibrationFormState>(initialBrandCalibrationForm);
+  const [form, setForm] = useState<BrandCalibrationFormState>(() =>
+    initialProfile ? createBrandCalibrationFormFromProfile(initialProfile) : initialBrandCalibrationForm,
+  );
   const [errors, setErrors] = useState<BrandCalibrationErrors>({});
   const [profile, setProfile] = useState<BrandCalibration | null>(null);
 
@@ -59,7 +67,8 @@ export function BrandCalibrationFlow() {
   }
 
   function handleConfirm() {
-    setProfile(createBrandCalibration(form));
+    const confirmedProfile = createBrandCalibration(form);
+    setProfile(confirmedProfile);
     setStep("complete");
   }
 
@@ -224,9 +233,12 @@ export function BrandCalibrationFlow() {
             Il Brand Profile di {profile.brandName} e' pronto per il primo controllo. In questa versione resta nella sessione corrente e non viene salvato in modo permanente.
           </p>
           <div className="status-panel" role="status">
-            <strong>Prossimo passo:</strong> nello Sprint successivo collegheremo questa calibrazione al controllo del contenuto.
+            <strong>Prossimo passo:</strong> prepara il primo contenuto da controllare.
           </div>
           <div className="form-actions">
+            <button className="primary-action" type="button" onClick={() => onComplete(profile)}>
+              Inizia nuovo controllo
+            </button>
             <button className="secondary-action" type="button" onClick={() => setStep("form")}>
               Modifica calibrazione
             </button>

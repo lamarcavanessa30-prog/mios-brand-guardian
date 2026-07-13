@@ -51,6 +51,33 @@ export const initialBrandCalibrationForm: BrandCalibrationFormState = {
   channels: [],
 };
 
+export function createBrandCalibrationFormFromProfile(
+  profile: BrandCalibration | null,
+): BrandCalibrationFormState {
+  if (!profile) {
+    return initialBrandCalibrationForm;
+  }
+
+  const selectedTone = profile.voiceTone.filter((tone): tone is ToneOption =>
+    TONE_OPTIONS.includes(tone as ToneOption),
+  );
+  const customTone = profile.voiceTone
+    .filter((tone) => !TONE_OPTIONS.includes(tone as ToneOption))
+    .join(", ");
+
+  return {
+    brandName: profile.brandName,
+    description: profile.description,
+    audience: profile.audience,
+    selectedTone,
+    customTone,
+    valuesText: profile.values.join("\n"),
+    avoidedPatternsText: profile.avoidedPatterns.join("\n"),
+    alignedExamplesText: profile.alignedExamples.join("\n\n"),
+    channels: profile.channels,
+  };
+}
+
 export function validateBrandCalibrationForm(
   form: BrandCalibrationFormState,
 ): BrandCalibrationErrors {
@@ -116,6 +143,7 @@ export function createBrandCalibration(
   const timestamp = now.toISOString();
 
   return {
+    id: createSessionId("brand", now),
     brandName: form.brandName.trim(),
     description: form.description.trim(),
     audience: form.audience.trim(),
@@ -160,4 +188,8 @@ function uniqueList<T extends string>(items: T[]): T[] {
     seen.add(key);
     return true;
   });
+}
+
+function createSessionId(prefix: string, now: Date) {
+  return `${prefix}-${now.getTime().toString(36)}`;
 }
