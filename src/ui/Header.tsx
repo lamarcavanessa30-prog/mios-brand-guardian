@@ -1,6 +1,10 @@
-const navItems = ["Nuovo controllo", "Storico", "Calibrazione"];
+type HeaderProps = {
+  activeItem: "new-check" | "calibration";
+  onNewCheck: () => void;
+  onCalibration: () => void;
+};
 
-export function Header() {
+export function Header({ activeItem, onNewCheck, onCalibration }: HeaderProps) {
   return (
     <header className="site-header" aria-label="Brand Guardian navigation">
       <div className="brand-mark" aria-label="Brand Guardian">
@@ -11,11 +15,20 @@ export function Header() {
         </div>
       </div>
       <nav className="main-nav" aria-label="Sezioni principali">
-        {navItems.map((item) => (
-          <button key={item} className="nav-item" type="button">
-            {item}
-          </button>
-        ))}
+        <button
+          className={`nav-item ${activeItem === "new-check" ? "nav-item-active" : ""}`}
+          type="button"
+          onClick={onNewCheck}
+        >
+          Nuovo controllo
+        </button>
+        <button
+          className={`nav-item ${activeItem === "calibration" ? "nav-item-active" : ""}`}
+          type="button"
+          onClick={onCalibration}
+        >
+          Calibrazione
+        </button>
       </nav>
     </header>
   );

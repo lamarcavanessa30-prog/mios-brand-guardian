@@ -40,15 +40,15 @@ const LIMITS = {
 };
 
 export const initialBrandCalibrationForm: BrandCalibrationFormState = {
-  brandName: "",
+  brandName: "Standard calibrato",
   description: "",
   audience: "",
   selectedTone: [],
   customTone: "",
-  valuesText: "",
+  valuesText: "chiarezza\ncoerenza\ncredibilita'",
   avoidedPatternsText: "",
   alignedExamplesText: "",
-  channels: [],
+  channels: ["linkedin_post"],
 };
 
 export function createBrandCalibrationFormFromProfile(
@@ -82,11 +82,7 @@ export function validateBrandCalibrationForm(
   form: BrandCalibrationFormState,
 ): BrandCalibrationErrors {
   const errors: BrandCalibrationErrors = {};
-  const values = normalizeList(form.valuesText);
-
-  if (!form.brandName.trim()) {
-    errors.brandName = "Inserisci il nome del brand.";
-  } else if (form.brandName.trim().length > LIMITS.brandName) {
+  if (form.brandName.trim().length > LIMITS.brandName) {
     errors.brandName = `Mantieni il nome entro ${LIMITS.brandName} caratteri.`;
   }
 
@@ -102,15 +98,13 @@ export function validateBrandCalibrationForm(
     errors.audience = `Mantieni il pubblico entro ${LIMITS.audience} caratteri.`;
   }
 
-  if (form.selectedTone.length === 0 && !form.customTone.trim()) {
-    errors.selectedTone = "Scegli almeno un tono o descrivilo in modo semplice.";
+  if (!form.customTone.trim()) {
+    errors.customTone = "Descrivi come vuoi essere percepito.";
   } else if (form.customTone.trim().length > LIMITS.customTone) {
     errors.customTone = `Mantieni il tono personalizzato entro ${LIMITS.customTone} caratteri.`;
   }
 
-  if (values.length === 0) {
-    errors.valuesText = "Inserisci almeno un valore o principio.";
-  } else if (form.valuesText.trim().length > LIMITS.valuesText) {
+  if (form.valuesText.trim().length > LIMITS.valuesText) {
     errors.valuesText = `Mantieni i valori entro ${LIMITS.valuesText} caratteri.`;
   }
 
@@ -123,10 +117,6 @@ export function validateBrandCalibrationForm(
     errors.alignedExamplesText = `Mantieni gli esempi entro ${LIMITS.alignedExamplesText} caratteri.`;
   } else if (examples.length > LIMITS.maxAlignedExamples) {
     errors.alignedExamplesText = `Inserisci al massimo ${LIMITS.maxAlignedExamples} esempi.`;
-  }
-
-  if (form.channels.length === 0) {
-    errors.channels = "Seleziona almeno un canale principale.";
   }
 
   return errors;
@@ -144,14 +134,16 @@ export function createBrandCalibration(
 
   return {
     id: createSessionId("brand", now),
-    brandName: form.brandName.trim(),
+    brandName: form.brandName.trim() || "Standard calibrato",
     description: form.description.trim(),
     audience: form.audience.trim(),
     voiceTone: uniqueList([...form.selectedTone, ...normalizeList(form.customTone)]),
-    values: normalizeList(form.valuesText),
+    values: normalizeList(form.valuesText).length > 0
+      ? normalizeList(form.valuesText)
+      : ["chiarezza", "coerenza", "credibilita'"],
     avoidedPatterns: normalizeList(form.avoidedPatternsText),
     alignedExamples: normalizeExamples(form.alignedExamplesText),
-    channels: uniqueList(form.channels),
+    channels: uniqueList(form.channels).length > 0 ? uniqueList(form.channels) : ["linkedin_post"],
     createdAt: timestamp,
     updatedAt: timestamp,
   };

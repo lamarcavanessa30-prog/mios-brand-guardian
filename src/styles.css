@@ -132,7 +132,7 @@ textarea:focus-visible {
   cursor: default;
 }
 
-.nav-item:first-child {
+.nav-item-active {
   background: #151515;
   color: #fff;
 }

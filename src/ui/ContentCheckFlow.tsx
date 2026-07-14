@@ -52,7 +52,7 @@ export function ContentCheckFlow({
         <p className="eyebrow">Profilo mancante</p>
         <h1 id="missing-profile-title">Prima serve una calibrazione.</h1>
         <p className="lede">
-          Brand Guardian non puo' preparare un controllo senza sapere quale standard di brand deve difendere.
+          Brand Guardian non puo' preparare un controllo senza sapere quale standard deve difendere.
         </p>
         <div className="form-actions">
           <button className="primary-action" type="button" onClick={onEditCalibration}>
@@ -130,7 +130,7 @@ export function ContentCheckFlow({
           </div>
 
           <div className="status-panel">
-            <strong>Brand Profile attivo:</strong> {activeCalibration.brandName}
+            <strong>Standard attivo:</strong> {activeCalibration.brandName}
           </div>
 
           <div className="field">
@@ -157,7 +157,7 @@ export function ContentCheckFlow({
 
           <fieldset className="field-group">
             <legend>Canale</legend>
-            <p className="field-hint">I canali scelti nel Brand Profile sono mostrati per primi.</p>
+            <p className="field-hint">Scegli dove verra' pubblicato il contenuto.</p>
             <div className="choice-grid">
               {orderedChannels.map((channel) => (
                 <label key={channel} className="choice-pill">
@@ -195,7 +195,7 @@ export function ContentCheckFlow({
 
           <div className="form-actions">
             <button className="secondary-action" type="button" onClick={onEditCalibration}>
-              Modifica Brand Profile
+              Modifica calibrazione
             </button>
             <button className="primary-action" type="button" onClick={handleReview}>
               Rivedi controllo
@@ -253,7 +253,7 @@ function ContentCheckSummary({
       </div>
 
       <dl className="summary-list">
-        <SummaryItem label="Brand Profile" value={calibration.brandName} />
+        <SummaryItem label="Standard" value={calibration.brandName} />
         <SummaryItem label="Canale" value={CHANNEL_LABELS[check.channel]} />
         <SummaryItem label="Obiettivo" value={CONTENT_OBJECTIVE_LABELS[check.objective]} />
         <SummaryItem label="Contenuto" value={check.content} />

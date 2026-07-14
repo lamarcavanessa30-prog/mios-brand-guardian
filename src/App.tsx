@@ -31,14 +31,18 @@ export default function App() {
   }
 
   return (
-    <ProductFrame>
+    <ProductFrame
+      activeNavItem={stage === "calibration" ? "calibration" : "new-check"}
+      onNewCheck={handleStartContentCheck}
+      onCalibration={handleEditCalibration}
+    >
       {stage === "calibration" && (
         <BrandCalibrationFlow initialProfile={brandProfile} onComplete={handleCalibrationComplete} />
       )}
 
       {stage === "profile-ready" && brandProfile && (
         <section className="calibration-complete" aria-labelledby="profile-ready-title">
-          <p className="eyebrow">Profilo pronto</p>
+          <p className="eyebrow">Standard pronto</p>
           <h1 id="profile-ready-title">Brand Guardian e' calibrato.</h1>
           <p className="lede">
             Lo standard di {brandProfile.brandName} e' pronto. Ora puoi preparare il primo contenuto da controllare.
@@ -51,7 +55,7 @@ export default function App() {
               Prepara nuovo controllo
             </button>
             <button className="secondary-action" type="button" onClick={handleEditCalibration}>
-              Modifica Brand Profile
+              Modifica calibrazione
             </button>
           </div>
         </section>
@@ -59,7 +63,7 @@ export default function App() {
 
       {stage === "profile-ready" && !brandProfile && (
         <section className="calibration-complete" aria-labelledby="missing-profile-title">
-          <p className="eyebrow">Profilo mancante</p>
+          <p className="eyebrow">Standard mancante</p>
           <h1 id="missing-profile-title">Prima serve una calibrazione.</h1>
           <p className="lede">Torna alla calibrazione per definire lo standard del brand.</p>
           <div className="form-actions">

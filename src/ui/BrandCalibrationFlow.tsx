@@ -3,14 +3,11 @@ import {
   createBrandCalibration,
   createBrandCalibrationFormFromProfile,
   initialBrandCalibrationForm,
-  TONE_OPTIONS,
   validateBrandCalibrationForm,
   type BrandCalibrationErrors,
   type BrandCalibrationField,
   type BrandCalibrationFormState,
-  type ToneOption,
 } from "../calibration/brandCalibrationForm";
-import { CHANNEL_LABELS, CHANNELS, type Channel } from "../domain/channels";
 import type { BrandCalibration } from "../domain/types";
 
 type Step = "intro" | "form" | "summary" | "complete";
@@ -36,24 +33,6 @@ export function BrandCalibrationFlow({ initialProfile = null, onComplete }: Bran
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
-  function toggleTone(tone: ToneOption) {
-    updateField(
-      "selectedTone",
-      form.selectedTone.includes(tone)
-        ? form.selectedTone.filter((item) => item !== tone)
-        : [...form.selectedTone, tone],
-    );
-  }
-
-  function toggleChannel(channel: Channel) {
-    updateField(
-      "channels",
-      form.channels.includes(channel)
-        ? form.channels.filter((item) => item !== channel)
-        : [...form.channels, channel],
-    );
-  }
-
   function handleReview() {
     const validation = validateBrandCalibrationForm(form);
     setErrors(validation);
@@ -69,7 +48,7 @@ export function BrandCalibrationFlow({ initialProfile = null, onComplete }: Bran
   function handleConfirm() {
     const confirmedProfile = createBrandCalibration(form);
     setProfile(confirmedProfile);
-    setStep("complete");
+    onComplete(confirmedProfile);
   }
 
   return (
@@ -79,14 +58,14 @@ export function BrandCalibrationFlow({ initialProfile = null, onComplete }: Bran
           <p className="eyebrow">Brand calibration</p>
           <h1 id="calibration-title">Prima definiamo lo standard da difendere.</h1>
           <p className="lede">
-            Brand Guardian deve conoscere il minimo indispensabile del tuo brand prima di giudicare un contenuto. In questa versione i dati restano solo nella sessione corrente.
+            Non stai compilando un profilo. Stai insegnando al Guardian cosa non deve lasciarti pubblicare.
           </p>
           <div className="hero-actions">
             <button className="primary-action" type="button" onClick={() => setStep("form")}>
               Calibra il Guardian
             </button>
             <p className="microcopy">
-              Servono pochi campi: identita', pubblico, tono, principi e canali principali.
+              Quattro risposte rapide: offerta, pubblico, percezione desiderata e confini da non superare.
             </p>
           </div>
         </div>
@@ -98,82 +77,45 @@ export function BrandCalibrationFlow({ initialProfile = null, onComplete }: Bran
             <p className="eyebrow">Standard del brand</p>
             <h1 id="calibration-title">Calibrazione essenziale</h1>
             <p>
-              Compila solo cio' che serve al primo audit. Nessun dato viene salvato in modo permanente.
+              Rispondi come parleresti a un revisore severo. Servono solo i criteri minimi per giudicare il primo contenuto.
             </p>
           </div>
 
-          <TextField
-            id="brandName"
-            label="Nome del brand"
-            value={form.brandName}
-            error={errors.brandName}
-            maxLength={80}
-            onChange={(value) => updateField("brandName", value)}
-          />
-
           <TextAreaField
             id="description"
-            label="Descrizione breve"
-            hint="Cosa offre il brand, in poche righe."
+            label="Quando pubblichi, cosa stai cercando di vendere, promuovere o rappresentare?"
+            hint="Una risposta concreta basta. Non serve una descrizione aziendale completa."
             value={form.description}
             error={errors.description}
             maxLength={280}
-            rows={3}
+            rows={4}
             onChange={(value) => updateField("description", value)}
           />
 
           <TextField
             id="audience"
-            label="Pubblico principale"
+            label="Chi deve sentirsi chiamato in causa dai tuoi contenuti?"
             value={form.audience}
             error={errors.audience}
             maxLength={180}
             onChange={(value) => updateField("audience", value)}
           />
 
-          <fieldset className="field-group">
-            <legend>Tono di voce</legend>
-            <p className="field-hint">Puoi scegliere piu' caratteristiche compatibili.</p>
-            <div className="choice-grid">
-              {TONE_OPTIONS.map((tone) => (
-                <label key={tone} className="choice-pill">
-                  <input
-                    type="checkbox"
-                    checked={form.selectedTone.includes(tone)}
-                    onChange={() => toggleTone(tone)}
-                  />
-                  <span>{tone}</span>
-                </label>
-              ))}
-            </div>
-            {errors.selectedTone && <p className="field-error">{errors.selectedTone}</p>}
-          </fieldset>
-
-          <TextField
+          <TextAreaField
             id="customTone"
-            label="Tono aggiuntivo"
-            hint="Facoltativo, se manca una sfumatura importante."
+            label="Dopo averti letto, come vuoi essere percepito?"
+            hint="Esempio: diretto, competente, concreto, non aggressivo."
             value={form.customTone}
             error={errors.customTone}
             maxLength={120}
+            rows={3}
             onChange={(value) => updateField("customTone", value)}
           />
 
           <TextAreaField
-            id="valuesText"
-            label="Valori o principi"
-            hint="Separali con virgole o nuove righe. Almeno uno e' richiesto."
-            value={form.valuesText}
-            error={errors.valuesText}
-            maxLength={240}
-            rows={3}
-            onChange={(value) => updateField("valuesText", value)}
-          />
-
-          <TextAreaField
             id="avoidedPatternsText"
-            label="Parole, formule o stili da evitare"
-            hint="Facoltativo. Servira' in futuro all'anti-slop validation."
+            label="Cosa non vuoi mai sembrare nei tuoi contenuti?"
+            hint="Indica parole, formule o stili da bloccare. Puoi separarli con virgole o andare a capo."
             value={form.avoidedPatternsText}
             error={errors.avoidedPatternsText}
             maxLength={320}
@@ -181,41 +123,12 @@ export function BrandCalibrationFlow({ initialProfile = null, onComplete }: Bran
             onChange={(value) => updateField("avoidedPatternsText", value)}
           />
 
-          <TextAreaField
-            id="alignedExamplesText"
-            label="Esempi di contenuti coerenti"
-            hint="Facoltativo. Massimo tre esempi brevi, separati da una riga vuota."
-            value={form.alignedExamplesText}
-            error={errors.alignedExamplesText}
-            maxLength={900}
-            rows={5}
-            onChange={(value) => updateField("alignedExamplesText", value)}
-          />
-
-          <fieldset className="field-group">
-            <legend>Canali principali</legend>
-            <p className="field-hint">Scegli dove il Guardian dovra' leggere il contenuto.</p>
-            <div className="choice-grid">
-              {CHANNELS.map((channel) => (
-                <label key={channel} className="choice-pill">
-                  <input
-                    type="checkbox"
-                    checked={form.channels.includes(channel)}
-                    onChange={() => toggleChannel(channel)}
-                  />
-                  <span>{CHANNEL_LABELS[channel]}</span>
-                </label>
-              ))}
-            </div>
-            {errors.channels && <p className="field-error">{errors.channels}</p>}
-          </fieldset>
-
           <div className="form-actions">
             <button className="secondary-action" type="button" onClick={() => setStep("intro")}>
               Indietro
             </button>
             <button className="primary-action" type="button" onClick={handleReview}>
-              Rivedi profilo
+              Rivedi standard
             </button>
           </div>
         </form>
@@ -227,10 +140,10 @@ export function BrandCalibrationFlow({ initialProfile = null, onComplete }: Bran
 
       {step === "complete" && profile && (
         <div className="calibration-complete">
-          <p className="eyebrow">Profilo pronto</p>
+          <p className="eyebrow">Standard pronto</p>
           <h1 id="calibration-title">Il Guardian e' calibrato.</h1>
           <p className="lede">
-            Il Brand Profile di {profile.brandName} e' pronto per il primo controllo. In questa versione resta nella sessione corrente e non viene salvato in modo permanente.
+            Lo standard e' pronto per il primo controllo. In questa versione resta nella sessione corrente e non viene salvato in modo permanente.
           </p>
           <div className="status-panel" role="status">
             <strong>Prossimo passo:</strong> prepara il primo contenuto da controllare.
@@ -330,26 +243,16 @@ function ProfileSummary({ profile, onBack, onConfirm }: ProfileSummaryProps) {
       <div className="form-heading">
         <p className="eyebrow">Riepilogo</p>
         <h1 id="calibration-title">Questo e' lo standard che difenderemo.</h1>
-        <p>Controlla il profilo prima di confermare. Puoi tornare indietro e correggere.</p>
+        <p>Controlla la taratura prima di confermare. Puoi tornare indietro e correggere.</p>
       </div>
 
       <dl className="summary-list">
-        <SummaryItem label="Brand" value={profile.brandName} />
-        <SummaryItem label="Descrizione" value={profile.description} />
-        <SummaryItem label="Pubblico" value={profile.audience} />
-        <SummaryItem label="Tono" value={profile.voiceTone.join(", ")} />
-        <SummaryItem label="Valori" value={profile.values.join(", ")} />
+        <SummaryItem label="Cosa difendere" value={profile.description} />
+        <SummaryItem label="Chi deve sentirsi chiamato in causa" value={profile.audience} />
+        <SummaryItem label="Percezione desiderata" value={profile.voiceTone.join(", ")} />
         <SummaryItem
-          label="Da evitare"
+          label="Cosa bloccare"
           value={profile.avoidedPatterns.length > 0 ? profile.avoidedPatterns.join(", ") : "Nessun elemento indicato"}
-        />
-        <SummaryItem
-          label="Esempi coerenti"
-          value={profile.alignedExamples.length > 0 ? profile.alignedExamples.join(" / ") : "Nessun esempio indicato"}
-        />
-        <SummaryItem
-          label="Canali"
-          value={profile.channels.map((channel) => CHANNEL_LABELS[channel]).join(", ")}
         />
       </dl>
 
@@ -358,7 +261,7 @@ function ProfileSummary({ profile, onBack, onConfirm }: ProfileSummaryProps) {
           Correggi
         </button>
         <button className="primary-action" type="button" onClick={onConfirm}>
-          Conferma Brand Profile
+          Conferma standard
         </button>
       </div>
     </div>
