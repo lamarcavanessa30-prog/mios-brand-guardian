@@ -48,7 +48,7 @@ export const initialBrandCalibrationForm: BrandCalibrationFormState = {
   valuesText: "chiarezza\ncoerenza\ncredibilita'",
   avoidedPatternsText: "",
   alignedExamplesText: "",
-  channels: ["linkedin_post"],
+  channels: ["linkedin"],
 };
 
 export function createBrandCalibrationFormFromProfile(
@@ -143,7 +143,7 @@ export function createBrandCalibration(
       : ["chiarezza", "coerenza", "credibilita'"],
     avoidedPatterns: normalizeList(form.avoidedPatternsText),
     alignedExamples: normalizeExamples(form.alignedExamplesText),
-    channels: uniqueList(form.channels).length > 0 ? uniqueList(form.channels) : ["linkedin_post"],
+    channels: uniqueList(form.channels).length > 0 ? uniqueList(form.channels) : ["linkedin"],
     createdAt: timestamp,
     updatedAt: timestamp,
   };

@@ -1,17 +1,29 @@
 export const CHANNELS = [
-  "linkedin_post",
-  "email",
+  "linkedin",
+  "instagram",
+  "tiktok",
+  "facebook",
+  "x_twitter",
+  "email_newsletter",
   "landing_page",
-  "ad",
+  "blog_seo",
+  "google_ads",
+  "meta_ads",
   "other",
 ] as const;
 
 export type Channel = (typeof CHANNELS)[number];
 
 export const CHANNEL_LABELS: Record<Channel, string> = {
-  linkedin_post: "LinkedIn post",
-  email: "Email",
+  linkedin: "LinkedIn",
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  facebook: "Facebook",
+  x_twitter: "X / Twitter",
+  email_newsletter: "Email / Newsletter",
   landing_page: "Landing page",
-  ad: "Ad",
+  blog_seo: "Blog / SEO",
+  google_ads: "Google Ads",
+  meta_ads: "Meta Ads",
   other: "Altro",
 };

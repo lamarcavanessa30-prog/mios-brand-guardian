@@ -156,8 +156,8 @@ export function ContentCheckFlow({
           </div>
 
           <fieldset className="field-group">
-            <legend>Canale</legend>
-            <p className="field-hint">Scegli dove verra' pubblicato il contenuto.</p>
+            <legend>Dove pubblicherai questo contenuto?</legend>
+            <p className="field-hint">La calibrazione definisce lo standard. Qui scegli il contesto di pubblicazione.</p>
             <div className="choice-grid">
               {orderedChannels.map((channel) => (
                 <label key={channel} className="choice-pill">
