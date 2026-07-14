@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { callAiReviewEndpoint } from "../ai-review/callAiReviewEndpoint";
+import { mergeReviewFindings } from "../ai-review/mergeReviewFindings";
 import {
   CONTENT_LIMIT,
   createContentCheck,
@@ -24,6 +26,7 @@ import { buildReviewResult } from "../review/buildReviewResult";
 import { runDeterministicReview } from "../review/runDeterministicReview";
 
 type Step = "form" | "summary" | "complete";
+type AiReviewStatus = "idle" | "included" | "fallback";
 
 type ContentCheckFlowProps = {
   calibration: BrandCalibration | null;
@@ -44,6 +47,8 @@ export function ContentCheckFlow({
   const [check, setCheck] = useState<ContentCheck | null>(null);
   const [findings, setFindings] = useState<ReviewFinding[]>([]);
   const [reviewResult, setReviewResult] = useState<ReviewResult | null>(null);
+  const [isAiReviewPending, setIsAiReviewPending] = useState(false);
+  const [aiReviewStatus, setAiReviewStatus] = useState<AiReviewStatus>("idle");
 
   if (!calibration) {
     return (
@@ -71,6 +76,8 @@ export function ContentCheckFlow({
     setForm((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
     setReviewResult(null);
+    setFindings([]);
+    setAiReviewStatus("idle");
   }
 
   function handleReview() {
@@ -85,16 +92,30 @@ export function ContentCheckFlow({
     setStep("summary");
   }
 
-  function handleConfirm() {
+  async function handleConfirm() {
     if (!check) {
       return;
     }
 
-    const nextFindings = runDeterministicReview(activeCalibration, check);
+    setIsAiReviewPending(true);
+    setAiReviewStatus("idle");
+
+    const deterministicFindings = runDeterministicReview(activeCalibration, check);
+    const aiReview = await callAiReviewEndpoint({
+      calibration: activeCalibration,
+      check,
+      deterministicFindings,
+      language: "unknown",
+    });
+    const nextFindings = aiReview.ok
+      ? mergeReviewFindings(deterministicFindings, aiReview.findings)
+      : deterministicFindings;
     const nextReviewResult = buildReviewResult(activeCalibration, check, nextFindings);
 
     setFindings(nextFindings);
     setReviewResult(nextReviewResult);
+    setAiReviewStatus(aiReview.ok ? "included" : "fallback");
+    setIsAiReviewPending(false);
     onComplete(check);
     setStep("complete");
   }
@@ -110,7 +131,7 @@ export function ContentCheckFlow({
             <p className="eyebrow">Nuovo controllo</p>
             <h1 id="content-check-title">Prepara il contenuto da valutare.</h1>
             <p>
-              Inserisci il testo, scegli canale e obiettivo. I dati restano nella sessione corrente e non vengono salvati o inviati a servizi esterni.
+              Inserisci il testo, scegli canale e obiettivo. I dati restano nella sessione corrente e l'eventuale analisi AI passa solo da endpoint server-side.
             </p>
           </div>
 
@@ -120,7 +141,7 @@ export function ContentCheckFlow({
 
           <div className="field">
             <label htmlFor="content">Contenuto testuale</label>
-            <p className="field-hint">Incolla il contenuto da controllare. Nessuna analisi viene avviata in questo Sprint.</p>
+            <p className="field-hint">Incolla il contenuto da controllare. I controlli locali partono sempre prima dell'eventuale analisi AI.</p>
             <textarea
               id="content"
               value={form.content}
@@ -195,6 +216,7 @@ export function ContentCheckFlow({
           calibration={activeCalibration}
           onBack={() => setStep("form")}
           onConfirm={handleConfirm}
+          isPending={isAiReviewPending}
         />
       )}
 
@@ -203,11 +225,12 @@ export function ContentCheckFlow({
           <p className="eyebrow">Controlli preliminari</p>
           <h1 id="content-check-title">Controlli locali completati.</h1>
           <p className="lede">
-            Brand Profile e Content Check sono collegati. L'analisi AI non e' ancora attiva: qui vedi solo controlli deterministici locali.
+            Brand Profile e Content Check sono collegati. Il verdetto resta calcolato dal motore di dominio di Brand Guardian.
           </p>
           <div className="status-panel" role="status">
             <strong>Preparato per:</strong> {CHANNEL_LABELS[check.channel]} - {CONTENT_OBJECTIVE_LABELS[check.objective]}
           </div>
+          <AiReviewNotice status={aiReviewStatus} />
           {reviewResult && <PreliminaryScoreSummary result={reviewResult} />}
           <PreliminaryFindings findings={findings} />
           <div className="form-actions">
@@ -217,6 +240,7 @@ export function ContentCheckFlow({
               onClick={() => {
                 setReviewResult(null);
                 setFindings([]);
+                setAiReviewStatus("idle");
                 setStep("form");
               }}
             >
@@ -237,6 +261,7 @@ type ContentCheckSummaryProps = {
   calibration: BrandCalibration;
   onBack: () => void;
   onConfirm: () => void;
+  isPending: boolean;
 };
 
 function ContentCheckSummary({
@@ -244,13 +269,14 @@ function ContentCheckSummary({
   calibration,
   onBack,
   onConfirm,
+  isPending,
 }: ContentCheckSummaryProps) {
   return (
     <div className="profile-summary">
       <div className="form-heading">
         <p className="eyebrow">Riepilogo controllo</p>
         <h1 id="content-check-title">Controlla i dati prima dell'analisi.</h1>
-        <p>Questo e' solo il pacchetto di input. La revisione arrivera' in uno Sprint successivo.</p>
+        <p>Brand Guardian eseguira' prima i controlli locali e poi, se disponibile, l'analisi contestuale AI lato server.</p>
       </div>
 
       <dl className="summary-list">
@@ -261,11 +287,11 @@ function ContentCheckSummary({
       </dl>
 
       <div className="form-actions">
-        <button className="secondary-action" type="button" onClick={onBack}>
+        <button className="secondary-action" type="button" onClick={onBack} disabled={isPending}>
           Correggi controllo
         </button>
-        <button className="primary-action" type="button" onClick={onConfirm}>
-          Conferma Content Check
+        <button className="primary-action" type="button" onClick={onConfirm} disabled={isPending}>
+          {isPending ? "Analisi in corso..." : "Conferma Content Check"}
         </button>
       </div>
     </div>
@@ -295,7 +321,7 @@ function PreliminaryScoreSummary({ result }: { result: ReviewResult }) {
         </div>
       </div>
       <p className="score-note">
-        Verdetto basato sui controlli preliminari locali. L'analisi contestuale completa verra' aggiunta successivamente.
+        Verdetto basato sui controlli disponibili in questa demo. Non e' una garanzia di risultato commerciale o correttezza assoluta.
       </p>
       {result.verdict === "publish" && (
         <p className="score-note">
@@ -316,11 +342,31 @@ function PreliminaryScoreSummary({ result }: { result: ReviewResult }) {
   );
 }
 
+function AiReviewNotice({ status }: { status: AiReviewStatus }) {
+  if (status === "included") {
+    return (
+      <div className="analysis-notice analysis-notice-success" role="status">
+        Analisi contestuale AI inclusa. Score e verdetto restano calcolati da Brand Guardian.
+      </div>
+    );
+  }
+
+  if (status === "fallback") {
+    return (
+      <div className="analysis-notice" role="status">
+        Analisi contestuale AI non disponibile: risultato generato con i controlli deterministici locali.
+      </div>
+    );
+  }
+
+  return null;
+}
+
 function PreliminaryFindings({ findings }: { findings: ReviewFinding[] }) {
   if (findings.length === 0) {
     return (
       <div className="findings-empty">
-        Nessun problema rilevato dai controlli locali. L'analisi contestuale completa non e' ancora stata eseguita.
+        Nessun problema rilevato dai controlli disponibili.
       </div>
     );
   }

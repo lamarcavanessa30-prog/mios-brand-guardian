@@ -358,6 +358,24 @@ h1 {
   line-height: 1.5;
 }
 
+.analysis-notice {
+  margin-top: 14px;
+  border: 1px solid rgba(157, 117, 47, 0.24);
+  border-radius: 18px;
+  background: rgba(157, 117, 47, 0.1);
+  color: #5f4317;
+  padding: 14px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.analysis-notice-success {
+  border-color: rgba(105, 112, 93, 0.24);
+  background: rgba(105, 112, 93, 0.11);
+  color: #35382d;
+}
+
 .findings-panel {
   display: grid;
   gap: 22px;

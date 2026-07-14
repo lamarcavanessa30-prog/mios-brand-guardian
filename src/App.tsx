@@ -44,7 +44,7 @@ export default function App() {
             Lo standard di {brandProfile.brandName} e' pronto. Ora puoi preparare il primo contenuto da controllare.
           </p>
           <div className="status-panel" role="status">
-            I dati restano nella sessione corrente: non vengono salvati in modo permanente e non vengono inviati a servizi esterni.
+            I dati restano nella sessione corrente e non vengono salvati in modo permanente. L'analisi AI, quando configurata, passa solo da endpoint server-side.
           </div>
           <div className="form-actions">
             <button className="primary-action" type="button" onClick={handleStartContentCheck}>
