@@ -16,14 +16,11 @@ import {
   CONTENT_OBJECTIVES,
   type BrandCalibration,
   type ContentCheck,
-  type AuditDimension,
-  type ReviewFinding,
   type ReviewResult,
-  type Severity,
 } from "../domain/types";
-import { VERDICT_LABELS } from "../domain/verdicts";
 import { buildReviewResult } from "../review/buildReviewResult";
 import { runDeterministicReview } from "../review/runDeterministicReview";
+import { GuardianReport } from "./GuardianReport";
 
 type Step = "form" | "summary" | "complete";
 type AiReviewStatus = "idle" | "included" | "fallback";
@@ -45,7 +42,6 @@ export function ContentCheckFlow({
   );
   const [errors, setErrors] = useState<ContentCheckErrors>({});
   const [check, setCheck] = useState<ContentCheck | null>(null);
-  const [findings, setFindings] = useState<ReviewFinding[]>([]);
   const [reviewResult, setReviewResult] = useState<ReviewResult | null>(null);
   const [isAiReviewPending, setIsAiReviewPending] = useState(false);
   const [aiReviewStatus, setAiReviewStatus] = useState<AiReviewStatus>("idle");
@@ -76,7 +72,6 @@ export function ContentCheckFlow({
     setForm((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
     setReviewResult(null);
-    setFindings([]);
     setAiReviewStatus("idle");
   }
 
@@ -112,7 +107,6 @@ export function ContentCheckFlow({
       : deterministicFindings;
     const nextReviewResult = buildReviewResult(activeCalibration, check, nextFindings);
 
-    setFindings(nextFindings);
     setReviewResult(nextReviewResult);
     setAiReviewStatus(aiReview.ok ? "included" : "fallback");
     setIsAiReviewPending(false);
@@ -220,37 +214,16 @@ export function ContentCheckFlow({
         />
       )}
 
-      {step === "complete" && check && (
-        <div className="calibration-complete">
-          <p className="eyebrow">Controlli preliminari</p>
-          <h1 id="content-check-title">Controlli locali completati.</h1>
-          <p className="lede">
-            Brand Profile e Content Check sono collegati. Il verdetto resta calcolato dal motore di dominio di Brand Guardian.
-          </p>
-          <div className="status-panel" role="status">
-            <strong>Preparato per:</strong> {CHANNEL_LABELS[check.channel]} - {CONTENT_OBJECTIVE_LABELS[check.objective]}
-          </div>
-          <AiReviewNotice status={aiReviewStatus} />
-          {reviewResult && <PreliminaryScoreSummary result={reviewResult} />}
-          <PreliminaryFindings findings={findings} />
-          <div className="form-actions">
-            <button
-              className="secondary-action"
-              type="button"
-              onClick={() => {
-                setReviewResult(null);
-                setFindings([]);
-                setAiReviewStatus("idle");
-                setStep("form");
-              }}
-            >
-              Modifica e riesegui
-            </button>
-            <button className="secondary-action" type="button" onClick={onEditCalibration}>
-              Torna alla calibrazione
-            </button>
-          </div>
-        </div>
+      {step === "complete" && check && reviewResult && (
+        <GuardianReport
+          result={reviewResult}
+          mode={aiReviewStatus === "included" ? "contextual" : "fallback"}
+          onCheckAnother={() => {
+            setReviewResult(null);
+            setAiReviewStatus("idle");
+            setStep("form");
+          }}
+        />
       )}
     </section>
   );
@@ -307,131 +280,9 @@ function SummaryItem({ label, value }: { label: string; value: string }) {
   );
 }
 
-function PreliminaryScoreSummary({ result }: { result: ReviewResult }) {
-  return (
-    <section className="score-panel" aria-labelledby="score-title">
-      <div className="score-header">
-        <div>
-          <p className="eyebrow">Verdetto preliminare</p>
-          <h2 id="score-title">{VERDICT_LABELS[result.verdict]}</h2>
-        </div>
-        <div className="overall-score" aria-label={`Score complessivo ${result.score.value} su 100`}>
-          <strong>{result.score.value}</strong>
-          <span>/100</span>
-        </div>
-      </div>
-      <p className="score-note">
-        Verdetto basato sui controlli disponibili in questa demo. Non e' una garanzia di risultato commerciale o correttezza assoluta.
-      </p>
-      {result.verdict === "publish" && (
-        <p className="score-note">
-          Pubblica significa che i controlli locali non hanno rilevato blocchi evidenti, non una garanzia di risultato o perfezione.
-        </p>
-      )}
-      <p className="main-reason">{result.mainReason}</p>
-      <div className="dimension-score-grid">
-        {result.dimensionScores.map((dimensionScore) => (
-          <div className="dimension-score-card" key={dimensionScore.dimension}>
-            <span>{DIMENSION_LABELS[dimensionScore.dimension]}</span>
-            <strong>{dimensionScore.score.value}</strong>
-            <small>{dimensionScore.score.label}</small>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function AiReviewNotice({ status }: { status: AiReviewStatus }) {
-  if (status === "included") {
-    return (
-      <div className="analysis-notice analysis-notice-success" role="status">
-        Analisi contestuale AI inclusa. Score e verdetto restano calcolati da Brand Guardian.
-      </div>
-    );
-  }
-
-  if (status === "fallback") {
-    return (
-      <div className="analysis-notice" role="status">
-        Analisi contestuale AI non disponibile: risultato generato con i controlli deterministici locali.
-      </div>
-    );
-  }
-
-  return null;
-}
-
-function PreliminaryFindings({ findings }: { findings: ReviewFinding[] }) {
-  if (findings.length === 0) {
-    return (
-      <div className="findings-empty">
-        Nessun problema rilevato dai controlli disponibili.
-      </div>
-    );
-  }
-
-  return (
-    <div className="findings-panel" aria-label="Controlli preliminari">
-      {DIMENSIONS.map((dimension) => {
-        const dimensionFindings = findings.filter((finding) => finding.dimension === dimension.id);
-        if (dimensionFindings.length === 0) {
-          return null;
-        }
-
-        return (
-          <section className="finding-group" key={dimension.id} aria-labelledby={`${dimension.id}-title`}>
-            <h2 id={`${dimension.id}-title`}>{dimension.label}</h2>
-            <div className="finding-list">
-              {dimensionFindings.map((finding) => (
-                <article className="finding-card" key={finding.id}>
-                  <div className="finding-card-header">
-                    <span className={`severity-badge severity-${finding.severity}`}>
-                      {SEVERITY_LABELS[finding.severity]}
-                    </span>
-                    <h3>{finding.title}</h3>
-                  </div>
-                  <p>{finding.description}</p>
-                  <div className="evidence-box">
-                    <strong>Evidence:</strong> “{finding.evidence.excerpt}”
-                    <span>{finding.evidence.reason}</span>
-                  </div>
-                  <div className="fix-box">
-                    <strong>{finding.fix.title}</strong>
-                    <span>{finding.fix.description}</span>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
 function getOrderedChannels(profileChannels: Channel[]) {
   return [
     ...profileChannels,
     ...CHANNELS.filter((channel) => !profileChannels.includes(channel)),
   ];
 }
-
-const DIMENSIONS: Array<{ id: AuditDimension; label: string }> = [
-  { id: "brand_consistency", label: "Brand consistency" },
-  { id: "anti_slop", label: "Anti-slop validation" },
-  { id: "preflight_quality", label: "Pre-flight content quality" },
-];
-
-const DIMENSION_LABELS: Record<AuditDimension, string> = {
-  brand_consistency: "Brand consistency",
-  anti_slop: "Anti-slop",
-  preflight_quality: "Pre-flight",
-};
-
-const SEVERITY_LABELS: Record<Severity, string> = {
-  low: "Bassa",
-  medium: "Media",
-  high: "Alta",
-  critical: "Critica",
-};

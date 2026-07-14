@@ -563,6 +563,215 @@ h1 {
   line-height: 1.48;
 }
 
+.guardian-report {
+  width: min(940px, 100%);
+  display: grid;
+  gap: 24px;
+  border: 1px solid rgba(21, 21, 21, 0.12);
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.76);
+  padding: clamp(28px, 5vw, 56px);
+  box-shadow: 0 30px 90px rgba(21, 21, 21, 0.09);
+}
+
+.report-hero {
+  display: grid;
+  gap: 22px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid rgba(21, 21, 21, 0.1);
+}
+
+.report-verdict-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.report-verdict-copy,
+.report-main-reason {
+  max-width: 720px;
+  margin: 18px 0 0;
+  color: #514e48;
+  font-size: 18px;
+  line-height: 1.48;
+}
+
+.report-main-reason {
+  margin: 0;
+  color: #25231f;
+  font-size: clamp(20px, 2.6vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.report-score {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  border-radius: 20px;
+  background: #151515;
+  color: #fff;
+  padding: 16px 18px;
+  white-space: nowrap;
+}
+
+.report-score strong {
+  font-size: clamp(38px, 6vw, 58px);
+  line-height: 0.9;
+}
+
+.report-score span {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.report-section {
+  display: grid;
+  gap: 16px;
+}
+
+.report-section-heading {
+  display: grid;
+  gap: 4px;
+}
+
+.report-section-heading .eyebrow {
+  margin-bottom: 4px;
+}
+
+.report-section-heading h2 {
+  margin: 0;
+  color: #25231f;
+  font-size: clamp(24px, 3.4vw, 34px);
+  letter-spacing: -0.035em;
+}
+
+.report-dimension-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.report-dimension-card {
+  display: grid;
+  gap: 6px;
+  border: 1px solid rgba(21, 21, 21, 0.1);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.68);
+  padding: 16px;
+}
+
+.report-dimension-card span,
+.report-dimension-card small {
+  color: #6b6861;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.report-dimension-card strong {
+  color: #151515;
+  font-size: 34px;
+  line-height: 1;
+}
+
+.report-finding-groups {
+  display: grid;
+  gap: 22px;
+}
+
+.report-finding-group {
+  display: grid;
+  gap: 12px;
+}
+
+.report-finding-group h3 {
+  margin: 0;
+  color: #25231f;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.report-finding-list {
+  display: grid;
+  gap: 12px;
+}
+
+.report-finding-card,
+.report-empty,
+.report-note {
+  border: 1px solid rgba(21, 21, 21, 0.12);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.68);
+  padding: 16px;
+}
+
+.report-finding-card {
+  display: grid;
+  gap: 12px;
+}
+
+.report-finding-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.report-finding-card h4 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.015em;
+}
+
+.report-finding-card p {
+  margin: 0;
+  color: #514e48;
+  line-height: 1.48;
+}
+
+.report-evidence,
+.report-fix {
+  display: grid;
+  gap: 5px;
+  border-radius: 14px;
+  padding: 12px;
+  color: #3b3833;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.report-evidence {
+  background: rgba(21, 21, 21, 0.05);
+}
+
+.report-evidence small {
+  color: #6b6861;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.report-fix {
+  background: rgba(105, 112, 93, 0.1);
+}
+
+.report-empty,
+.report-note {
+  color: #514e48;
+  line-height: 1.48;
+}
+
+.report-note {
+  background: rgba(105, 112, 93, 0.09);
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 @media (max-width: 720px) {
   .site-header {
     align-items: flex-start;
@@ -604,6 +813,18 @@ h1 {
   }
 
   .dimension-score-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .guardian-report {
+    border-radius: 24px;
+  }
+
+  .report-verdict-row {
+    flex-direction: column;
+  }
+
+  .report-dimension-grid {
     grid-template-columns: 1fr;
   }
 }
